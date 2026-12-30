@@ -1,0 +1,72 @@
+# Собирает браузерную версию игры и публикует её на GitHub Pages.
+# В пул-реквестах только проверяет, что игра собирается.
+name: Браузерная версия
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT: 4.8-stable
+  TEMPLATES: 4.8.stable
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-web-${{ env.GODOT }}
+
+      - name: Скачать Godot и шаблон для браузера
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot "$RUNNER_TEMP/dl" && cd "$RUNNER_TEMP/dl"
+          base="https://github.com/godotengine/godot/releases/download/$GODOT"
+          for f in "Godot_v${GODOT}_linux.x86_64.zip" "Godot_v${GODOT}_export_templates.tpz" SHA512-SUMS.txt; do
+            curl -fsSL --retry 3 -O "$base/$f"
+          done
+          sha512sum --check --ignore-missing --strict SHA512-SUMS.txt
+          unzip -q "Godot_v${GODOT}_linux.x86_64.zip"
+          mv "Godot_v${GODOT}_linux.x86_64" ~/godot/godot
+          # Из большого архива нужен только шаблон для браузера.
+          unzip -q -j "Godot_v${GODOT}_export_templates.tpz" \
+            templates/version.txt templates/web_nothreads_release.zip -d ~/godot/templates
+
+      - name: Собрать игру
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates build/web
+          ln -s ~/godot/templates ~/.local/share/godot/export_templates/$TEMPLATES
+          ~/godot/godot --headless --path . --import
+          ~/godot/godot --headless --path . --export-release Web build/web/index.html
+          test -s build/web/index.html && test -s build/web/index.pck && test -s build/web/index.wasm
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy

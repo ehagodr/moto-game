@@ -23,6 +23,11 @@ const STEER_RESPONSE := 6.0 # как быстро руль слушается в
 const EDGE_SPEED := 3.0     # у края тормозим, но оставляем ход, чтобы отвернуть
 const PUSH_FRICTION := 9.0  # как быстро гаснет скольжение от толчка
 const PUSH_MEMORY := 3.0    # сколько секунд помним, кто толкнул
+const FALL_TIME := 1.6      # сколько секунд лежит после падения
+const FALL_DRAG := 16.0     # как быстро тормозит, пока кувыркается
+const RETURN_SPEED := 0.9   # возвращается с такой долей максимальной скорости
+const SAFE_TIME := 1.5      # потом столько секунд мигает и неуязвим
+const FLASH_TIME := 0.12    # вспышка, когда получил удар
 
 # Команды водителя.
 var gas := false
@@ -32,24 +37,34 @@ var steer := 0.0  # от -1 (вправо) до 1 (влево)
 var speed := 0.0
 var push := Vector3.ZERO  # скольжение от толчка, добавляется к обычной езде
 var knock_offs := 0       # сколько раз столкнул других с дороги
+var takedowns := 0        # сколько раз свалил других ударами
 
 var _wheel := 0.0         # куда руль повёрнут на самом деле
 var _stun := 0.0          # сколько ещё секунд не слушается водителя
 var _pushed_by: Bike
 var _push_memory := 0.0
 var _was_on_road := true
+var _fall := 0.0          # сколько ещё секунд лежит
+var _safe := 0.0          # сколько ещё секунд неуязвим
+var _flash := 0.0
+var _paint := StandardMaterial3D.new()
 
 @onready var health := max_health
+@onready var weapon: Weapon = $Body/Weapon
+@onready var _body: Node3D = $Body
 
 
 func _ready() -> void:
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = color
-	$Cube.material_override = paint
+	_paint.albedo_color = color
+	$Body/Cube.material_override = _paint
 
 
 func _process(delta: float) -> void:
 	_stun = maxf(_stun - delta, 0.0)
+	_show_state(delta)
+	if is_fallen():
+		_update_fall(delta)
+		return
 	if _stun > 0.0:
 		gas = false
 		brake = false
@@ -60,6 +75,30 @@ func _process(delta: float) -> void:
 	push = push.move_toward(Vector3.ZERO, PUSH_FRICTION * delta)
 	_stay_inside()
 	_count_knock_off(delta)
+
+
+func is_fallen() -> bool:
+	return _fall > 0.0
+
+
+## Можно ли его сейчас ударить или толкнуть.
+func is_solid() -> bool:
+	return _fall <= 0.0 and _safe <= 0.0
+
+
+## Удар оружием: 1 — влево, -1 — вправо.
+func strike(side: int) -> void:
+	if not is_fallen() and _stun <= 0.0:
+		weapon.strike(side)
+
+
+func take_damage(amount: float, attacker: Bike) -> void:
+	health = maxf(health - amount, 0.0)
+	_flash = FLASH_TIME
+	if health <= 0.0:
+		attacker.takedowns += 1
+		_fall = FALL_TIME
+		weapon.cancel()
 
 
 ## Куда и как быстро движется на самом деле: езда плюс скольжение от толчка.
@@ -80,6 +119,41 @@ func get_hit(attacker: Bike, stun_time: float) -> void:
 	_pushed_by = attacker
 	_push_memory = PUSH_MEMORY
 	_stun = maxf(_stun, stun_time)
+
+
+## Упал: кувыркается и тормозит, потом возвращается на середину дороги.
+func _update_fall(delta: float) -> void:
+	_fall -= delta
+	speed = move_toward(speed, 0.0, FALL_DRAG * delta)
+	position += velocity() * delta
+	push = push.move_toward(Vector3.ZERO, PUSH_FRICTION * delta)
+	position = Track.keep_inside(position)
+	_body.rotation.x -= speed * 0.5 * delta
+	_body.rotation.z += speed * 0.2 * delta
+	if _fall <= 0.0:
+		_return_to_road()
+
+
+func _return_to_road() -> void:
+	position.x = 0.0
+	rotation = Vector3.ZERO
+	_body.rotation = Vector3.ZERO
+	speed = max_speed * RETURN_SPEED
+	push = Vector3.ZERO
+	health = max_health
+	_wheel = 0.0
+	_stun = 0.0
+	_push_memory = 0.0
+	_was_on_road = true
+	_safe = SAFE_TIME
+
+
+## Белая вспышка от удара и мигание после возвращения.
+func _show_state(delta: float) -> void:
+	_flash = maxf(_flash - delta, 0.0)
+	_paint.albedo_color = Color.WHITE if _flash > 0.0 else color
+	_safe = maxf(_safe - delta, 0.0)
+	_body.visible = fmod(_safe, 0.2) < 0.1
 
 
 func _count_knock_off(delta: float) -> void:

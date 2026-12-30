@@ -10,7 +10,7 @@ const TURN_SMOOTHNESS := 5.0  # больше — камера быстрее д�
 
 
 func _ready() -> void:
-	process_priority = 1  # сначала двигается объект, потом камера
+	process_priority = 2  # сначала езда и столкновения, потом камера
 
 
 func _process(delta: float) -> void:

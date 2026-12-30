@@ -16,7 +16,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var bikes: Array[Bike] = []
 	for node in get_parent().get_children():
-		if node is Bike:
+		if node is Bike and node.is_solid():
 			bikes.append(node)
 	for i in bikes.size():
 		for j in range(i + 1, bikes.size()):

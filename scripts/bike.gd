@@ -5,11 +5,16 @@ extends Node3D
 ## человек (player_driver.gd) или компьютер (rival_driver.gd).
 ## Вперёд для него — туда, куда смотрит белая полоска (направление -Z).
 
+signal fell
+
 # Свойства. Их можно менять в Godot справа, выбрав кубик на сцене.
 @export var max_health := 100.0
 @export var acceleration := 9.0  # разгон: метров в секунду за секунду
 @export var max_speed := 25.0    # метров в секунду, 25 — это 90 км/ч
 @export var mass := 200.0        # килограммы: тяжёлого труднее сдвинуть
+@export var size := 1.0           # размер кубика, 1 — обычный
+@export var team := 0            # свои не бьют своих: 0 — игрок, 1 — соперники
+@export var returns := true      # возвращается на дорогу после падения
 @export var color := Color(0.85, 0.12, 0.08)
 
 const MAX_REVERSE := 4.0    # задний ход
@@ -57,6 +62,8 @@ var _paint := StandardMaterial3D.new()
 func _ready() -> void:
 	_paint.albedo_color = color
 	$Body/Cube.material_override = _paint
+	_body.scale = Vector3.ONE * size
+	_body.position.y *= size
 
 
 func _process(delta: float) -> void:
@@ -99,6 +106,7 @@ func take_damage(amount: float, attacker: Bike) -> void:
 		attacker.takedowns += 1
 		_fall = FALL_TIME
 		weapon.cancel()
+		fell.emit()
 
 
 ## Куда и как быстро движется на самом деле: езда плюс скольжение от толчка.
@@ -121,17 +129,18 @@ func get_hit(attacker: Bike, stun_time: float) -> void:
 	_stun = maxf(_stun, stun_time)
 
 
-## Упал: кувыркается и тормозит, потом возвращается на середину дороги.
+## Упал: кувыркается и тормозит. Кто может, потом возвращается на дорогу.
 func _update_fall(delta: float) -> void:
-	_fall -= delta
 	speed = move_toward(speed, 0.0, FALL_DRAG * delta)
 	position += velocity() * delta
 	push = push.move_toward(Vector3.ZERO, PUSH_FRICTION * delta)
 	position = Track.keep_inside(position)
 	_body.rotation.x -= speed * 0.5 * delta
 	_body.rotation.z += speed * 0.2 * delta
-	if _fall <= 0.0:
-		_return_to_road()
+	if returns:
+		_fall -= delta
+		if _fall <= 0.0:
+			_return_to_road()
 
 
 func _return_to_road() -> void:

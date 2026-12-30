@@ -1,9 +1,27 @@
-extends Label
-## Надпись на экране: здоровье, скорость и счёт игрока.
+extends CanvasLayer
+## Надписи на экране: состояние игрока, цель в начале и итог в конце.
 
 @export var bike: Bike
+@export var race: Race
+
+const GOAL_TIME := 5.0  # сколько секунд видна цель заезда
+
+@onready var _status: Label = $Status
+@onready var _message: Label = $Message
 
 
 func _process(_delta: float) -> void:
-	text = "Здоровье: %d\nСкорость: %d км/ч\nСбито с дороги: %d\nСвалено ударом: %d" % [
-		ceili(bike.health), roundi(absf(bike.speed) * 3.6), bike.knock_offs, bike.takedowns]
+	_status.text = "Здоровье: %d\nЖизни: %d\nСкорость: %d км/ч\nСоперников: %d\nДорога: ещё %d м" % [
+		ceili(bike.health), race.lives, roundi(absf(bike.speed) * 3.6),
+		race.rivals_left(), roundi(race.road_left())]
+	if race.result != "":
+		_message.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		_message.text = "%s\nСвалено: %d из %d, сбито с дороги: %d\nВремя: %d:%02d\n\nEnter — ещё раз" % [
+			race.result, bike.takedowns, Race.RIVALS.size(), bike.knock_offs,
+			floori(race.time / 60.0), floori(race.time) % 60]
+	elif race.time < GOAL_TIME:
+		# Внизу, чтобы не закрывать соперников впереди.
+		_message.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_message.text = "Свали всех, пока не кончилась дорога!\nСтрелки — езда, A и D — удар влево и вправо"
+	else:
+		_message.text = ""

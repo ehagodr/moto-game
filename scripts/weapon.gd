@@ -62,7 +62,7 @@ func _rest() -> void:
 func _hit_targets() -> void:
 	for node in _owner_bike.get_parent().get_children():
 		var target := node as Bike
-		if target == null or target == _owner_bike or target in _already_hit or not target.is_solid():
+		if target == null or target.team == _owner_bike.team or target in _already_hit or not target.is_solid():
 			continue
 		# Где цель относительно нас: x — вправо, z — назад.
 		var place := _owner_bike.global_basis.inverse() * (target.position - _owner_bike.position)

@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/bike.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/rival_driver.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/health_label.gd" id="3"]
+
+[node name="Rival" instance=ExtResource("1")]
+acceleration = 11.0
+team = 1
+returns = false
+
+[node name="Driver" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="HealthLabel" type="Label3D" parent="."]
+position = Vector3(0, 3.1, 0)
+billboard = 1
+no_depth_test = true
+font_size = 96
+outline_size = 24
+pixel_size = 0.007
+script = ExtResource("3")

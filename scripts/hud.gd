@@ -1,8 +1,9 @@
 extends Label
-## Надпись на экране: здоровье и скорость игрока.
+## Надпись на экране: здоровье, скорость и счёт игрока.
 
 @export var bike: Bike
 
 
 func _process(_delta: float) -> void:
-	text = "Здоровье: %d\nСкорость: %d км/ч" % [ceili(bike.health), roundi(absf(bike.speed) * 3.6)]
+	text = "Здоровье: %d\nСкорость: %d км/ч\nСбито с дороги: %d" % [
+		ceili(bike.health), roundi(absf(bike.speed) * 3.6), bike.knock_offs]

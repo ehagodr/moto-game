@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/bike.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/player_driver.gd" id="2"]
@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://scripts/track.gd" id="4"]
 [ext_resource type="Shader" path="res://scenes/track.gdshader" id="5"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/rival_driver.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/collisions.gd" id="8"]
 
 [sub_resource type="ShaderMaterial" id="track_material"]
 shader = ExtResource("5")
@@ -36,6 +38,19 @@ position = Vector3(3, 0, 0)
 [node name="Driver" type="Node" parent="Player"]
 script = ExtResource("2")
 
+[node name="Rival" parent="." instance=ExtResource("1")]
+position = Vector3(-2.5, 0, -6)
+acceleration = 11.0
+max_speed = 32.0
+color = Color(0.1, 0.3, 0.9, 1)
+
+[node name="Driver" type="Node" parent="Rival" node_paths=PackedStringArray("target")]
+script = ExtResource("7")
+target = NodePath("../../Player")
+
+[node name="Collisions" type="Node" parent="."]
+script = ExtResource("8")
+
 [node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
 rotation_degrees = Vector3(-25, 0, 0)
 position = Vector3(3, 5, 8)
@@ -48,7 +63,7 @@ target = NodePath("../Player")
 offset_left = 24.0
 offset_top = 20.0
 offset_right = 400.0
-offset_bottom = 100.0
+offset_bottom = 140.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 28

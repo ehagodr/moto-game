@@ -14,6 +14,7 @@ signal fell
 @export var mass := 200.0        # килограммы: тяжёлого труднее сдвинуть
 @export var size := 1.0           # размер кубика, 1 — обычный
 @export var team := 0            # свои не бьют своих: 0 — игрок, 1 — соперники
+@export var armed := true        # есть ли оружие на старте
 @export var returns := true      # возвращается на дорогу после падения
 @export var color := Color(0.85, 0.12, 0.08)
 
@@ -60,6 +61,7 @@ var _paint := StandardMaterial3D.new()
 
 
 func _ready() -> void:
+	weapon.carried = armed
 	_paint.albedo_color = color
 	$Body/Cube.material_override = _paint
 	_body.scale = Vector3.ONE * size

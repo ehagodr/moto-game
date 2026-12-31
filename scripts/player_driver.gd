@@ -18,3 +18,5 @@ func _process(_delta: float) -> void:
 		_bike.strike(1)
 	elif Input.is_physical_key_pressed(KEY_D):
 		_bike.strike(-1)
+	if Input.is_physical_key_pressed(KEY_W):
+		_bike.shoot()

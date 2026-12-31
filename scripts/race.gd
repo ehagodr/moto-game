@@ -15,7 +15,8 @@ const ATTACK_TIME_MIN := 3.0  # как часто меняются напада�
 const ATTACK_TIME_MAX := 5.0
 const ATTACK_CHANCE := 0.7    # шанс, что с каждой стороны кто-то нападёт
 
-# Оружие на дороге: первое прямо перед игроком, дальше то слева, то справа.
+# Оружие на дороге: первой прямо перед игроком висит палка, потом пистолет,
+# и дальше они чередуются то слева, то справа.
 const PICKUP_FIRST_Z := -45.0
 const PICKUP_STEP := 150.0
 const PICKUP_LANES: Array[float] = [3.0, -3.0, 0.0, 4.0, -4.0]
@@ -84,6 +85,7 @@ func _add_pickups() -> void:
 	while z > Track.END_Z + PICKUP_STEP:
 		var pickup: Pickup = preload("res://scenes/pickup.tscn").instantiate()
 		pickup.taker = player
+		pickup.kind = Pickup.Kind.STICK if i % 2 == 0 else Pickup.Kind.GUN
 		pickup.position = Vector3(PICKUP_LANES[i % PICKUP_LANES.size()], 0.0, z)
 		get_parent().add_child.call_deferred(pickup)
 		i += 1

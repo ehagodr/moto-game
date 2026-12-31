@@ -12,7 +12,7 @@ const GOAL_TIME := 5.0  # сколько секунд видна цель зае
 
 func _process(_delta: float) -> void:
 	_status.text = "Здоровье: %d\nЖизни: %d\nОружие: %s\nСкорость: %d км/ч\nСоперников: %d\nДорога: ещё %d м" % [
-		ceili(bike.health), race.lives, "палка" if bike.weapon.carried else "нет", roundi(absf(bike.speed) * 3.6),
+		ceili(bike.health), race.lives, _weapons(), roundi(absf(bike.speed) * 3.6),
 		race.rivals_left(), roundi(race.road_left())]
 	if race.result != "":
 		_message.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -22,6 +22,15 @@ func _process(_delta: float) -> void:
 	elif race.time < GOAL_TIME:
 		# Внизу, чтобы не закрывать соперников впереди.
 		_message.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		_message.text = "Свали всех, пока не кончилась дорога!\nПроедь по палке, чтобы взять её\nСтрелки — езда, A и D — удар влево и вправо"
+		_message.text = "Свали всех, пока не кончилась дорога!\nПроедь по оружию, чтобы взять его\nСтрелки — езда, A и D — удар палкой, W — выстрел"
 	else:
 		_message.text = ""
+
+
+func _weapons() -> String:
+	var list: PackedStringArray = []
+	if bike.weapon.carried:
+		list.append("палка")
+	if bike.gun.ammo > 0:
+		list.append("пистолет, патронов %d" % bike.gun.ammo)
+	return " + ".join(list) if not list.is_empty() else "нет"

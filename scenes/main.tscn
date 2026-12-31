@@ -34,6 +34,7 @@ script = ExtResource("4")
 
 [node name="Player" parent="." instance=ExtResource("1")]
 position = Vector3(3, 0, 0)
+armed = false
 
 [node name="Driver" type="Node" parent="Player"]
 script = ExtResource("2")

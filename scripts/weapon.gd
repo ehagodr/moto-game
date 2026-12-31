@@ -16,6 +16,12 @@ const STUN := 0.35
 const START_ANGLE := 0.4      # взмах идёт спереди назад, радианы
 const END_ANGLE := 2.4
 
+## Есть ли оружие в руках. Без него ударить нельзя.
+var carried := true:
+	set(value):
+		carried = value
+		visible = value
+
 var _side := 0                # 1 — влево, -1 — вправо, 0 — покой
 var _time := 0.0
 var _already_hit: Array[Bike] = []
@@ -29,7 +35,7 @@ func _ready() -> void:
 
 ## Начать удар: 1 — влево, -1 — вправо.
 func strike(side: int) -> void:
-	if _time > 0.0:
+	if not carried or _time > 0.0:
 		return
 	_side = side
 	_time = SWING_TIME + PAUSE

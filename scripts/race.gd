@@ -15,6 +15,11 @@ const ATTACK_TIME_MIN := 3.0  # как часто меняются напада�
 const ATTACK_TIME_MAX := 5.0
 const ATTACK_CHANCE := 0.7    # шанс, что с каждой стороны кто-то нападёт
 
+# Оружие на дороге: первое прямо перед игроком, дальше то слева, то справа.
+const PICKUP_FIRST_Z := -45.0
+const PICKUP_STEP := 150.0
+const PICKUP_LANES: Array[float] = [3.0, -3.0, 0.0, 4.0, -4.0]
+
 @export var player: Bike
 
 var lives := LIVES
@@ -29,6 +34,7 @@ func _ready() -> void:
 	player.fell.connect(_on_player_fell)
 	for i in RIVALS.size():
 		_add_rival(i)
+	_add_pickups()
 
 
 func _process(delta: float) -> void:
@@ -70,6 +76,18 @@ func _add_rival(i: int) -> void:
 	# Соперников создаём после того, как готова вся сцена.
 	get_parent().add_child.call_deferred(rival)
 	rival.ready.connect(func() -> void: rival.weapon.damage = kind.damage)
+
+
+func _add_pickups() -> void:
+	var i := 0
+	var z := PICKUP_FIRST_Z
+	while z > Track.END_Z + PICKUP_STEP:
+		var pickup: Pickup = preload("res://scenes/pickup.tscn").instantiate()
+		pickup.taker = player
+		pickup.position = Vector3(PICKUP_LANES[i % PICKUP_LANES.size()], 0.0, z)
+		get_parent().add_child.call_deferred(pickup)
+		i += 1
+		z -= PICKUP_STEP
 
 
 func _riding() -> Array[RivalDriver]:

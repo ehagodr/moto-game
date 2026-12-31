@@ -57,6 +57,7 @@ var _paint := StandardMaterial3D.new()
 
 @onready var health := max_health
 @onready var weapon: Weapon = $Body/Weapon
+@onready var gun: Gun = $Body/Gun
 @onready var _body: Node3D = $Body
 
 
@@ -99,6 +100,12 @@ func is_solid() -> bool:
 func strike(side: int) -> void:
 	if not is_fallen() and _stun <= 0.0:
 		weapon.strike(side)
+
+
+## Выстрел вперёд.
+func shoot() -> void:
+	if not is_fallen() and _stun <= 0.0:
+		gun.shoot()
 
 
 func take_damage(amount: float, attacker: Bike) -> void:

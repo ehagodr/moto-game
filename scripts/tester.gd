@@ -5,6 +5,7 @@ extends CanvasLayer
 
 @export var bike: Bike
 @export var race: Race
+@export var ramps: Ramps
 
 # Что можно менять. id — имя свойства, по нему же Claude переносит числа в игру.
 # node — у кого это свойство. show — во сколько раз умножить число для показа.
@@ -13,6 +14,7 @@ const SWITCHES: Array[Dictionary] = [
 	{id = "attacks", node = "race", name = "Соперники нападают"},
 	{id = "invulnerable", node = "bike", name = "Я неуязвим"},
 	{id = "endless", node = "gun", name = "Бесконечные патроны"},
+	{id = "enabled", node = "ramps", name = "Трамплины"},
 ]
 const SLIDERS: Array[Dictionary] = [
 	{id = "acceleration", node = "bike", name = "Разгон", low = 2.0, high = 40.0, step = 1.0, unit = "м/с²"},
@@ -20,6 +22,9 @@ const SLIDERS: Array[Dictionary] = [
 			unit = "км/ч", show = 3.6},
 	{id = "braking", node = "bike", name = "Торможение", low = 5.0, high = 60.0, step = 1.0, unit = "м/с²"},
 	{id = "turning", node = "bike", name = "Резкость руля", low = 0.3, high = 3.0, step = 0.1, unit = "×"},
+	{id = "angle", node = "ramps", name = "Крутизна трамплина", low = 4.0, high = 30.0, step = 1.0, unit = "°"},
+	{id = "gravity", node = "ramps", name = "Сила тяжести", low = 4.0, high = 40.0, step = 1.0, unit = "м/с²"},
+	{id = "air_control", node = "ramps", name = "Руль в воздухе", low = 0.0, high = 1.0, step = 0.1, unit = "×"},
 ]
 const CHANGED_COLOR := Color(1.0, 0.8, 0.3)
 
@@ -30,9 +35,9 @@ var _usual := {}    # обычные значения
 var _controls := {} # выключатель или ползунок для каждого id
 var _labels := {}   # подпись ползунка
 
-@onready var _nodes := {bike = bike, race = race, gun = bike.gun}
+@onready var _nodes := {bike = bike, race = race, gun = bike.gun, ramps = ramps}
 @onready var _switches: VBoxContainer = %Switches
-@onready var _sliders: VBoxContainer = %Sliders
+@onready var _sliders: GridContainer = %Sliders
 @onready var _note: Label = %Note
 @onready var _resume: Button = %Resume
 
@@ -84,10 +89,12 @@ func _add_slider(setting: Dictionary) -> void:
 	control.min_value = setting.low
 	control.max_value = setting.high
 	control.step = setting.step
-	control.custom_minimum_size = Vector2(420.0, 26.0)
+	control.custom_minimum_size = Vector2(340.0, 26.0)
 	control.value_changed.connect(_change.bind(setting))
-	_sliders.add_child(label)
-	_sliders.add_child(control)
+	var cell := VBoxContainer.new()
+	cell.add_child(label)
+	cell.add_child(control)
+	_sliders.add_child(cell)
 	_controls[setting.id] = control
 	_labels[setting.id] = label
 

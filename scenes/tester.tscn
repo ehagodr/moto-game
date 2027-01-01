@@ -49,8 +49,11 @@ theme_override_constants/separation = 56
 [node name="Switches" type="VBoxContainer" parent="Center/Panel/Margin/Rows/Columns"]
 unique_name_in_owner = true
 
-[node name="Sliders" type="VBoxContainer" parent="Center/Panel/Margin/Rows/Columns"]
+[node name="Sliders" type="GridContainer" parent="Center/Panel/Margin/Rows/Columns"]
 unique_name_in_owner = true
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 12
+columns = 2
 
 [node name="Buttons" type="HBoxContainer" parent="Center/Panel/Margin/Rows"]
 theme_override_constants/separation = 12

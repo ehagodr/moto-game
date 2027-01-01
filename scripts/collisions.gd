@@ -24,6 +24,8 @@ func _process(_delta: float) -> void:
 
 
 func _collide(a: Bike, b: Bike) -> void:
+	if not a.is_level_with(b):
+		return
 	var between := b.position - a.position
 	between.y = 0.0
 	var distance := between.length()

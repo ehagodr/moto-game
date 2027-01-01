@@ -117,7 +117,10 @@ func _aim(from: Vector3, forward: Vector3) -> Vector3:
 	var way := goal.position - from
 	way.y = 0.0
 	var time := way.length() / Bullet.SPEED
-	return (way + (goal.velocity() - _owner_bike.velocity()) * time).normalized()
+	way += (goal.velocity() - _owner_bike.velocity()) * time
+	# Если один из двоих в прыжке, стреляем вверх или вниз.
+	way.y = goal.position.y + goal.climb * time - _owner_bike.position.y
+	return way.normalized()
 
 
 ## Куда показывает прицел, если под ним никого нет. Пуля летит на высоте
@@ -137,4 +140,5 @@ func _crosshair_way(from: Vector3, forward: Vector3) -> Vector3:
 func _turn_to_aim() -> void:
 	var forward := -_owner_bike.global_basis.z
 	var way := _aim(_owner_bike.position + Vector3.UP * 0.8, forward)
+	way.y = 0.0
 	rotation.y = forward.signed_angle_to(way, Vector3.UP)

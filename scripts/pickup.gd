@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 	if taker.is_fallen() or (kind == Kind.STICK and taker.weapon.carried):
 		return
 	var away := taker.position - position
-	if absf(away.x) < RADIUS and absf(away.z) < RADIUS:
+	if absf(away.x) < RADIUS and absf(away.z) < RADIUS and away.y < RADIUS:
 		if kind == Kind.STICK:
 			taker.weapon.carried = true
 		else:

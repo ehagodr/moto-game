@@ -11,6 +11,8 @@ signal fell
 @export var max_health := 100.0
 @export var acceleration := 9.0  # разгон: метров в секунду за секунду
 @export var max_speed := 25.0    # метров в секунду, 25 — это 90 км/ч
+@export var braking := 22.0      # торможение
+@export var turning := 1.0       # резкость руля, 1 — обычная
 @export var mass := 200.0        # килограммы: тяжёлого труднее сдвинуть
 @export var size := 1.0           # размер кубика, 1 — обычный
 @export var team := 0            # свои не бьют своих: 0 — игрок, 1 — соперники
@@ -19,7 +21,6 @@ signal fell
 @export var color := Color(0.85, 0.12, 0.08)
 
 const MAX_REVERSE := 4.0    # задний ход
-const BRAKING := 22.0       # торможение
 const COASTING := 4.0       # замедление, если отпустить газ
 const GRASS_SPEED := 0.4    # на траве доступно 40% максимальной скорости
 const GRASS_DRAG := 14.0    # как быстро трава тормозит
@@ -44,6 +45,14 @@ var speed := 0.0
 var push := Vector3.ZERO  # скольжение от толчка, добавляется к обычной езде
 var knock_offs := 0       # сколько раз столкнул других с дороги
 var takedowns := 0        # сколько раз свалил других ударами
+
+# Для режима тестировщика (tester.gd).
+var invulnerable := false # удары не отнимают здоровье
+var absent := false:      # убран из заезда: не виден, не едет, не мешает
+	set(value):
+		absent = value
+		visible = not value
+		process_mode = PROCESS_MODE_DISABLED if value else PROCESS_MODE_INHERIT
 
 var _wheel := 0.0         # куда руль повёрнут на самом деле
 var _stun := 0.0          # сколько ещё секунд не слушается водителя
@@ -94,7 +103,7 @@ func is_fallen() -> bool:
 
 ## Можно ли его сейчас ударить или толкнуть.
 func is_solid() -> bool:
-	return _fall <= 0.0 and _safe <= 0.0
+	return _fall <= 0.0 and _safe <= 0.0 and not absent
 
 
 ## Удар оружием: 1 — влево, -1 — вправо.
@@ -116,7 +125,8 @@ func shoot() -> void:
 
 
 func take_damage(amount: float, attacker: Bike) -> void:
-	health = maxf(health - amount, 0.0)
+	if not invulnerable:
+		health = maxf(health - amount, 0.0)
 	_flash = FLASH_TIME
 	if health <= 0.0:
 		attacker.takedowns += 1
@@ -195,7 +205,7 @@ func _update_speed(delta: float) -> void:
 	var limit := max_speed if Track.is_on_road(position) else max_speed * GRASS_SPEED
 	if brake:
 		if speed > 0.0:
-			speed = move_toward(speed, 0.0, BRAKING * delta)
+			speed = move_toward(speed, 0.0, braking * delta)
 		else:
 			speed = move_toward(speed, -MAX_REVERSE, acceleration * 0.5 * delta)
 	elif speed > limit:
@@ -211,7 +221,7 @@ func _update_steering(delta: float) -> void:
 	# Стоя на месте повернуть нельзя, а задним ходом руль работает наоборот.
 	var grip := clampf(speed / 3.0, -1.0, 1.0)
 	var part := clampf(absf(speed) / max_speed, 0.0, 1.0)
-	rotation.y += _wheel * grip * lerpf(TURN_SLOW, TURN_FAST, part) * delta
+	rotation.y += _wheel * grip * lerpf(TURN_SLOW, TURN_FAST, part) * turning * delta
 
 
 func _stay_inside() -> void:

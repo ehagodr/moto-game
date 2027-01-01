@@ -19,6 +19,13 @@ var ammo := 0:
 		ammo = value
 		visible = value > 0
 
+## Для режима тестировщика: патроны не тратятся, пистолет есть сразу.
+var endless := false:
+	set(value):
+		endless = value
+		if value and ammo == 0:
+			ammo = Pickup.AMMO
+
 var manual := false            # целится игрок, а не игра
 var by_stick := false          # прицел двигают стиком, а не мышью
 var crosshair := Vector2.ZERO  # где прицел на экране
@@ -48,7 +55,8 @@ func shoot() -> void:
 	bullet.position = from
 	bullet.velocity = _owner_bike.velocity() + _aim(from, forward) * Bullet.SPEED
 	_owner_bike.get_parent().add_child(bullet)
-	ammo -= 1
+	if not endless:
+		ammo -= 1
 
 
 func _process(delta: float) -> void:

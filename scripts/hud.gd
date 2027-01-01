@@ -5,8 +5,8 @@ extends CanvasLayer
 @export var race: Race
 
 const GOAL_TIME := 5.0  # сколько секунд видна цель заезда
-const KEYS_HELP := "WASD — езда, Q и E — удар палкой, F — пинок\nМышь — прицел и выстрел"
-const PAD_HELP := "Левый стик — езда и руль, X и B — удар палкой\nПравый стик — прицел, RT — выстрел, LT — пинок"
+const KEYS_HELP := "WASD — езда, Q и E — удар палкой, F — пинок\nМышь — прицел и выстрел, Esc — пауза"
+const PAD_HELP := "Левый стик — езда и руль, X и B — удар палкой\nПравый стик — прицел, RT — выстрел, LT — пинок, Menu — пауза"
 
 var _pad_hint := 0.0    # сколько ещё секунд видна подсказка про геймпад
 
@@ -50,5 +50,6 @@ func _weapons() -> String:
 	if bike.weapon.carried:
 		list.append("палка")
 	if bike.gun.ammo > 0:
-		list.append("пистолет, патронов %d" % bike.gun.ammo)
+		list.append("пистолет, патроны не кончаются" if bike.gun.endless
+				else "пистолет, патронов %d" % bike.gun.ammo)
 	return " + ".join(list) if not list.is_empty() else "нет"

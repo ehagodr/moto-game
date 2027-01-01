@@ -27,6 +27,19 @@ var lives := LIVES
 var time := 0.0
 var result := ""  # пусто, пока заезд идёт
 
+# Для режима тестировщика (tester.gd).
+var with_rivals := true:
+	set(value):
+		if value != with_rivals:
+			with_rivals = value
+			_drivers.map(_bring_back if value else _take_away)
+var attacks := true:
+	set(value):
+		attacks = value
+		for driver in _drivers:
+			driver.peaceful = not value
+			driver.attacking = driver.attacking and value
+
 var _drivers: Array[RivalDriver] = []
 var _attack_timer := 2.0
 
@@ -47,9 +60,9 @@ func _process(delta: float) -> void:
 		return
 	time += delta
 	_attack_timer -= delta
-	if _attack_timer <= 0.0:
+	if attacks and _attack_timer <= 0.0:
 		_choose_attackers()
-	if rivals_left() == 0:
+	if with_rivals and rivals_left() == 0:
 		result = "Победа!"
 	elif road_left() <= 0.0:
 		result = "Дорога кончилась"
@@ -95,7 +108,7 @@ func _add_pickups() -> void:
 
 
 func _riding() -> Array[RivalDriver]:
-	return _drivers.filter(func(d: RivalDriver) -> bool: return not d.bike.is_fallen())
+	return _drivers.filter(func(d: RivalDriver) -> bool: return not d.bike.is_fallen() and not d.bike.absent)
 
 
 ## Нападает не больше одного с каждой стороны, иначе от них не отбиться.
@@ -113,6 +126,24 @@ func _choose_attackers() -> void:
 			anyone = true
 	if not anyone and not riding.is_empty():
 		riding.pick_random().attacking = true
+
+
+func _take_away(driver: RivalDriver) -> void:
+	driver.bike.absent = true
+
+
+## Соперники появляются снова рядом с игроком, где бы он ни был.
+func _bring_back(driver: RivalDriver) -> void:
+	var rival := driver.bike
+	rival.absent = false
+	if rival.is_fallen():
+		return
+	rival.position = player.position + Vector3(0.0, 0.0, -10.0 - 4.0 * driver.place_in_pack)
+	rival.position.x = -3.5 + 2.4 * driver.place_in_pack
+	rival.position = Track.keep_inside(rival.position)
+	rival.rotation = Vector3.ZERO
+	rival.push = Vector3.ZERO
+	rival.speed = maxf(player.speed, 0.0)
 
 
 func _on_player_fell() -> void:

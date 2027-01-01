@@ -36,6 +36,8 @@ func _process(delta: float) -> void:
 		_bike.strike(1)
 	elif _key(KEY_E) or Gamepad.pressed(JOY_BUTTON_B):
 		_bike.strike(-1)
+	if _key(KEY_F) or Gamepad.trigger(JOY_AXIS_TRIGGER_LEFT):
+		_bike.kick()
 	_move_crosshair(delta)
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Gamepad.trigger(JOY_AXIS_TRIGGER_RIGHT):
 		_bike.shoot()

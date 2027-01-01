@@ -40,7 +40,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if result != "":
-		if Input.is_action_just_pressed("ui_accept"):
+		# Только Enter: пробелом стреляют, и он мог бы случайно начать заново.
+		if Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_KP_ENTER):
 			get_tree().reload_current_scene()
 		return
 	time += delta

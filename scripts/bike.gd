@@ -58,6 +58,7 @@ var _paint := StandardMaterial3D.new()
 @onready var health := max_health
 @onready var weapon: Weapon = $Body/Weapon
 @onready var gun: Gun = $Body/Gun
+@onready var leg: Kick = $Body/Kick
 @onready var _body: Node3D = $Body
 
 
@@ -102,7 +103,13 @@ func strike(side: int) -> void:
 		weapon.strike(side)
 
 
-## Выстрел вперёд.
+## Пинок в сторону ближайшего соперника.
+func kick() -> void:
+	if not is_fallen() and _stun <= 0.0:
+		leg.kick()
+
+
+## Выстрел. Куда, решает пистолет (gun.gd).
 func shoot() -> void:
 	if not is_fallen() and _stun <= 0.0:
 		gun.shoot()
@@ -115,6 +122,7 @@ func take_damage(amount: float, attacker: Bike) -> void:
 		attacker.takedowns += 1
 		_fall = FALL_TIME
 		weapon.cancel()
+		leg.cancel()
 		fell.emit()
 
 

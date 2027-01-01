@@ -22,7 +22,7 @@ func _process(_delta: float) -> void:
 	elif race.time < GOAL_TIME:
 		# Внизу, чтобы не закрывать соперников впереди.
 		_message.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		_message.text = "Свали всех, пока не кончилась дорога!\nПроедь по оружию, чтобы взять его\nСтрелки — езда, A и D — удар палкой, W — выстрел"
+		_message.text = "Свали всех, пока не кончилась дорога!\nПроедь по оружию, чтобы взять его\nWASD — езда, Q и E — удар палкой, мышь — прицел и выстрел"
 	else:
 		_message.text = ""
 

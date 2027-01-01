@@ -41,7 +41,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if result != "":
 		# Только Enter: пробелом стреляют, и он мог бы случайно начать заново.
-		if Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_KP_ENTER):
+		if (Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_KP_ENTER)
+				or Gamepad.pressed(JOY_BUTTON_A)):
 			get_tree().reload_current_scene()
 		return
 	time += delta

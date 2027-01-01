@@ -11,6 +11,7 @@ extends Node3D
 @export var reach := 60.0      # на сколько метров вперёд видит цель
 @export var aim_angle := 30.0  # когда целится игра: на сколько градусов вбок видит цель
 @export var aim_help := 20.0   # когда целится игрок: на сколько точек экрана прощает промах
+@export var stick_help := 45.0 # то же для геймпада: стиком целиться труднее
 
 ## Патроны. Когда их нет, пистолета в руках тоже нет.
 var ammo := 0:
@@ -19,6 +20,7 @@ var ammo := 0:
 		visible = value > 0
 
 var manual := false            # целится игрок, а не игра
+var by_stick := false          # прицел двигают стиком, а не мышью
 var crosshair := Vector2.ZERO  # где прицел на экране
 var target: Bike               # в кого полетит пуля, если выстрелить сейчас
 
@@ -82,7 +84,7 @@ func _target_ahead() -> Bike:
 func _target_under_crosshair() -> Bike:
 	var camera := get_viewport().get_camera_3d()
 	var best: Bike = null
-	var best_miss := aim_help
+	var best_miss := stick_help if by_stick else aim_help
 	for node in _owner_bike.get_parent().get_children():
 		var bike := node as Bike
 		if bike == null or bike.team == _owner_bike.team or not bike.is_solid():

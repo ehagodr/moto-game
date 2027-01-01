@@ -79,7 +79,8 @@ func _nearest() -> Bike:
 	var best: Bike = null
 	for node in _owner_bike.get_parent().get_children():
 		var bike := node as Bike
-		if bike == null or bike.team == _owner_bike.team or not bike.is_solid():
+		if bike == null or bike.team == _owner_bike.team or not bike.is_solid() \
+				or not bike.is_level_with(_owner_bike):
 			continue
 		if best == null or _place(bike).length() < _place(best).length():
 			best = bike

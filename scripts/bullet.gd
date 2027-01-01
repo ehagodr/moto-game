@@ -41,7 +41,9 @@ func _first_on_way(from: Vector3, to: Vector3) -> Bike:
 		var bike := node as Bike
 		if bike == null or bike.team == shooter.team or not bike.is_solid():
 			continue
-		var center := Vector3(bike.position.x, from.y, bike.position.z)
+		# Ближайшая к пуле высота кубика: над ним и под ним пуля пролетает мимо.
+		var height := clampf((from.y + to.y) * 0.5, bike.position.y, bike.position.y + bike.size)
+		var center := Vector3(bike.position.x, height, bike.position.z)
 		var near := Geometry3D.get_closest_point_to_segment(center, from, to)
 		if near.distance_to(center) > bike.size * 0.5 + THICKNESS:
 			continue

@@ -11,6 +11,8 @@ signal fell
 @export var max_health := 100.0
 @export var acceleration := 9.0  # разгон: метров в секунду за секунду
 @export var max_speed := 25.0    # метров в секунду, 25 — это 90 км/ч
+@export var braking := 22.0      # торможение
+@export var turning := 1.0       # резкость руля, 1 — обычная
 @export var mass := 200.0        # килограммы: тяжёлого труднее сдвинуть
 @export var size := 1.0           # размер кубика, 1 — обычный
 @export var team := 0            # свои не бьют своих: 0 — игрок, 1 — соперники
@@ -19,7 +21,6 @@ signal fell
 @export var color := Color(0.85, 0.12, 0.08)
 
 const MAX_REVERSE := 4.0    # задний ход
-const BRAKING := 22.0       # торможение
 const COASTING := 4.0       # замедление, если отпустить газ
 const GRASS_SPEED := 0.4    # на траве доступно 40% максимальной скорости
 const GRASS_DRAG := 14.0    # как быстро трава тормозит
@@ -33,6 +34,9 @@ const FALL_TIME := 1.6      # сколько секунд лежит после 
 const FALL_DRAG := 16.0     # как быстро тормозит, пока кувыркается
 const RETURN_SPEED := 0.9   # возвращается с такой долей максимальной скорости
 const SAFE_TIME := 1.5      # потом столько секунд мигает и неуязвим
+const WALL_PUSH := 6.0       # как быстро выталкивает из стенки трамплина, м/с
+const DROP := 0.05          # опора ушла вниз сильнее этого — летим
+const TILT_RESPONSE := 10.0 # как быстро наклоняется на трамплине и в полёте
 const FLASH_TIME := 0.12    # вспышка, когда получил удар
 
 # Команды водителя.
@@ -41,9 +45,19 @@ var brake := false
 var steer := 0.0  # от -1 (вправо) до 1 (влево)
 
 var speed := 0.0
+var climb := 0.0          # скорость вверх, минус — вниз
+var airborne := false     # в воздухе
 var push := Vector3.ZERO  # скольжение от толчка, добавляется к обычной езде
 var knock_offs := 0       # сколько раз столкнул других с дороги
 var takedowns := 0        # сколько раз свалил других ударами
+
+# Для режима тестировщика (tester.gd).
+var invulnerable := false # удары не отнимают здоровье
+var absent := false:      # убран из заезда: не виден, не едет, не мешает
+	set(value):
+		absent = value
+		visible = not value
+		process_mode = PROCESS_MODE_DISABLED if value else PROCESS_MODE_INHERIT
 
 var _wheel := 0.0         # куда руль повёрнут на самом деле
 var _stun := 0.0          # сколько ещё секунд не слушается водителя
@@ -60,6 +74,7 @@ var _paint := StandardMaterial3D.new()
 @onready var gun: Gun = $Body/Gun
 @onready var leg: Kick = $Body/Kick
 @onready var _body: Node3D = $Body
+@onready var _ramps: Ramps = get_parent().get_node("Ramps")
 
 
 func _ready() -> void:
@@ -80,10 +95,11 @@ func _process(delta: float) -> void:
 		gas = false
 		brake = false
 		steer = 0.0
-	_update_speed(delta)
+	if not airborne:
+		_update_speed(delta)
 	_update_steering(delta)
-	position += velocity() * delta
-	push = push.move_toward(Vector3.ZERO, PUSH_FRICTION * delta)
+	_move(delta)
+	_tilt(delta)
 	_stay_inside()
 	_count_knock_off(delta)
 
@@ -94,7 +110,7 @@ func is_fallen() -> bool:
 
 ## Можно ли его сейчас ударить или толкнуть.
 func is_solid() -> bool:
-	return _fall <= 0.0 and _safe <= 0.0
+	return _fall <= 0.0 and _safe <= 0.0 and not absent
 
 
 ## Удар оружием: 1 — влево, -1 — вправо.
@@ -116,7 +132,8 @@ func shoot() -> void:
 
 
 func take_damage(amount: float, attacker: Bike) -> void:
-	health = maxf(health - amount, 0.0)
+	if not invulnerable:
+		health = maxf(health - amount, 0.0)
 	_flash = FLASH_TIME
 	if health <= 0.0:
 		attacker.takedowns += 1
@@ -131,8 +148,14 @@ func velocity() -> Vector3:
 	return push - basis.z * speed
 
 
+## На одной ли они высоте. Если нет, один пролетает над другим.
+func is_level_with(other: Bike) -> bool:
+	return absf(position.y - other.position.y) < (size + other.size) * 0.5
+
+
 ## Толчок. Вдоль движения он меняет скорость езды, вбок — вызывает скольжение.
 func add_push(change: Vector3) -> void:
+	change.y = 0.0
 	var forward := -basis.z
 	var along := change.dot(forward)
 	speed = clampf(speed + along, -MAX_REVERSE, max_speed * 1.2)
@@ -149,8 +172,7 @@ func get_hit(attacker: Bike, stun_time: float) -> void:
 ## Упал: кувыркается и тормозит. Кто может, потом возвращается на дорогу.
 func _update_fall(delta: float) -> void:
 	speed = move_toward(speed, 0.0, FALL_DRAG * delta)
-	position += velocity() * delta
-	push = push.move_toward(Vector3.ZERO, PUSH_FRICTION * delta)
+	_move(delta)
 	position = Track.keep_inside(position)
 	_body.rotation.x -= speed * 0.5 * delta
 	_body.rotation.z += speed * 0.2 * delta
@@ -162,6 +184,9 @@ func _update_fall(delta: float) -> void:
 
 func _return_to_road() -> void:
 	position.x = 0.0
+	position.y = _ramps.height_at(position)
+	climb = 0.0
+	airborne = false
 	rotation = Vector3.ZERO
 	_body.rotation = Vector3.ZERO
 	speed = max_speed * RETURN_SPEED
@@ -195,7 +220,7 @@ func _update_speed(delta: float) -> void:
 	var limit := max_speed if Track.is_on_road(position) else max_speed * GRASS_SPEED
 	if brake:
 		if speed > 0.0:
-			speed = move_toward(speed, 0.0, BRAKING * delta)
+			speed = move_toward(speed, 0.0, braking * delta)
 		else:
 			speed = move_toward(speed, -MAX_REVERSE, acceleration * 0.5 * delta)
 	elif speed > limit:
@@ -211,7 +236,44 @@ func _update_steering(delta: float) -> void:
 	# Стоя на месте повернуть нельзя, а задним ходом руль работает наоборот.
 	var grip := clampf(speed / 3.0, -1.0, 1.0)
 	var part := clampf(absf(speed) / max_speed, 0.0, 1.0)
-	rotation.y += _wheel * grip * lerpf(TURN_SLOW, TURN_FAST, part) * delta
+	if airborne:
+		grip *= _ramps.air_control
+	rotation.y += _wheel * grip * lerpf(TURN_SLOW, TURN_FAST, part) * turning * delta
+
+
+func _move(delta: float) -> void:
+	var wanted := position + velocity() * delta
+	push = push.move_toward(Vector3.ZERO, PUSH_FRICTION * delta)
+	var free := _ramps.keep_out(position, wanted, size * 0.5, WALL_PUSH * delta)
+	if absf(free.z - wanted.z) > 0.001:
+		speed = clampf(speed, -EDGE_SPEED, EDGE_SPEED)
+	if absf(free.x - wanted.x) > 0.001:
+		push.x = 0.0
+	position = free
+	_update_height(delta)
+
+
+## По трамплину едем вверх, а когда он кончился, летим с набранной скоростью.
+func _update_height(delta: float) -> void:
+	var ground := _ramps.height_at(position)
+	if not airborne:
+		if ground >= position.y - DROP or _ramps.is_ramp(position):
+			climb = (ground - position.y) / maxf(delta, 0.001)
+			position.y = ground
+			return
+		airborne = true
+	position.y += climb * delta - _ramps.gravity * delta * delta * 0.5
+	climb -= _ramps.gravity * delta
+	if position.y <= ground:
+		position.y = ground
+		climb = 0.0
+		airborne = false
+
+
+## Нос вверх на трамплине и на взлёте, вниз перед приземлением.
+func _tilt(delta: float) -> void:
+	var wanted := atan2(climb, maxf(absf(speed), 5.0)) * (1.0 if speed >= 0.0 else -1.0)
+	_body.rotation.x = lerp_angle(_body.rotation.x, wanted, 1.0 - exp(-TILT_RESPONSE * delta))
 
 
 func _stay_inside() -> void:

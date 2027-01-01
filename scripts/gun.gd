@@ -19,6 +19,13 @@ var ammo := 0:
 		ammo = value
 		visible = value > 0
 
+## Для режима тестировщика: патроны не тратятся, пистолет есть сразу.
+var endless := false:
+	set(value):
+		endless = value
+		if value and ammo == 0:
+			ammo = Pickup.AMMO
+
 var manual := false            # целится игрок, а не игра
 var by_stick := false          # прицел двигают стиком, а не мышью
 var crosshair := Vector2.ZERO  # где прицел на экране
@@ -48,7 +55,8 @@ func shoot() -> void:
 	bullet.position = from
 	bullet.velocity = _owner_bike.velocity() + _aim(from, forward) * Bullet.SPEED
 	_owner_bike.get_parent().add_child(bullet)
-	ammo -= 1
+	if not endless:
+		ammo -= 1
 
 
 func _process(delta: float) -> void:
@@ -109,7 +117,10 @@ func _aim(from: Vector3, forward: Vector3) -> Vector3:
 	var way := goal.position - from
 	way.y = 0.0
 	var time := way.length() / Bullet.SPEED
-	return (way + (goal.velocity() - _owner_bike.velocity()) * time).normalized()
+	way += (goal.velocity() - _owner_bike.velocity()) * time
+	# Если один из двоих в прыжке, стреляем вверх или вниз.
+	way.y = goal.position.y + goal.climb * time - _owner_bike.position.y
+	return way.normalized()
 
 
 ## Куда показывает прицел, если под ним никого нет. Пуля летит на высоте
@@ -129,4 +140,5 @@ func _crosshair_way(from: Vector3, forward: Vector3) -> Vector3:
 func _turn_to_aim() -> void:
 	var forward := -_owner_bike.global_basis.z
 	var way := _aim(_owner_bike.position + Vector3.UP * 0.8, forward)
+	way.y = 0.0
 	rotation.y = forward.signed_angle_to(way, Vector3.UP)

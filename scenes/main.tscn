@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/bike.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/player_driver.gd" id="2"]
@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://scripts/race.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/collisions.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/crosshair.gd" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/tester.tscn" id="10"]
+[ext_resource type="Script" path="res://scripts/ramps.gd" id="11"]
 
 [sub_resource type="ShaderMaterial" id="track_material"]
 shader = ExtResource("5")
@@ -32,6 +34,9 @@ shadow_enabled = true
 [node name="Track" type="MeshInstance3D" parent="."]
 material_override = SubResource("track_material")
 script = ExtResource("4")
+
+[node name="Ramps" type="Node3D" parent="."]
+script = ExtResource("11")
 
 [node name="Player" parent="." instance=ExtResource("1")]
 position = Vector3(3, 0, 0)
@@ -81,3 +86,8 @@ mouse_filter = 2
 script = ExtResource("9")
 bike = NodePath("../../Player")
 race = NodePath("../../Race")
+
+[node name="Tester" parent="." node_paths=PackedStringArray("bike", "race", "ramps") instance=ExtResource("10")]
+bike = NodePath("../Player")
+race = NodePath("../Race")
+ramps = NodePath("../Ramps")

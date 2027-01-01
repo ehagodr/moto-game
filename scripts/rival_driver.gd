@@ -17,6 +17,7 @@ const STRIKE_PAUSE_MAX := 1.8
 var target: Bike
 var place_in_pack := 0
 var attacking := false
+var peaceful := false  # не бьёт, даже если игрок рядом
 
 var _lane := 0.0
 var _lane_timer := 0.0
@@ -59,7 +60,7 @@ func _strike(delta: float) -> void:
 	_strike_timer -= delta
 	var place := target.position - bike.position
 	var in_reach := absf(place.x) < bike.weapon.reach and absf(place.z) < Weapon.LENGTH_ALONG
-	if in_reach and target.is_solid() and _strike_timer <= 0.0:
+	if not peaceful and in_reach and target.is_solid() and bike.is_level_with(target) and _strike_timer <= 0.0:
 		_strike_timer = randf_range(STRIKE_PAUSE_MIN, STRIKE_PAUSE_MAX)
 		bike.strike(1 if place.x < 0.0 else -1)
 
